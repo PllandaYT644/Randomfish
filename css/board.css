@@ -1,0 +1,104 @@
+.board-wrap {
+  position: relative;
+  width: var(--side);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  user-select: none;
+  -webkit-user-select: none;
+}
+#board {
+  display: grid;
+  grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr));
+  height: 100%;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.square {
+  position: relative;
+  cursor: default;
+  font-size: clamp(10px, var(--side) * .022, 20px);
+  font-weight: 700;
+  line-height: 1;
+  border-radius: 0;
+  transition: none;
+}
+.square.light, .square.light:active:enabled { background: var(--light-square); color: var(--dark-label); }
+.square.dark, .square.dark:active:enabled { background: var(--dark-square); color: var(--light-label); }
+.square.playable, .square.target { cursor: pointer; }
+.square:focus-visible { outline: 3px solid var(--selected); outline-offset: -3px; z-index: 2; }
+#board.pointer .square:focus-visible { outline: none; }
+.rank, .file { position: absolute; pointer-events: none; }
+.square.dark :is(.rank, .file) {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 1.6px var(--label-outline);
+}
+@media (prefers-contrast: more) {
+  .square:is(.dark, .light) :is(.rank, .file) {
+    color: var(--white);
+    background: var(--color-paper);
+    padding: 1px;
+  }
+}
+.rank { right: 5%; top: 5%; }
+.file { left: 5%; bottom: 5%; }
+.no-coords .rank, .no-coords .file { display: none; }
+.piece {
+  pointer-events: none;
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.square::before, .square::after { position: absolute; content: ""; inset: 0; pointer-events: none; }
+.square.latest::before { background: var(--last-move); }
+.square.selected::before { background: var(--select-piece); }
+.square.check::before { background: var(--check); }
+#board:not(.no-hints) .target::after { background: var(--move-hint); border-radius: 50%; inset: 34%; }
+#board:not(.no-hints) .capture::after {
+  inset: 0;
+  border-radius: 0;
+  background: radial-gradient(circle, transparent 56%, var(--move-hint) 57%);
+}
+#board:not(.no-hints) .target.hovered::after { inset: 0; background: var(--move-hover); border-radius: 0; }
+.square.dragging .piece { opacity: .26; }
+.drag-piece {
+  position: fixed;
+  z-index: 10;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+#resize {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 20px;
+  height: 20px;
+  background: repeating-linear-gradient(135deg, transparent 0 2px, var(--panel) 2px 3px);
+  clip-path: polygon(100% 12%, 100% 100%, 12% 100%);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+#resize:hover { background-color: var(--last-move); }
+
+/* Chessground draws on a transparent board aligned with the interactive squares. */
+#annotations, #annotations cg-container, #annotations cg-board, #annotations svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#annotations { z-index: 4; }
+#annotations cg-container {
+  /* Keep fractional square sizes in sync with our grid on smaller screens. */
+  width: 100% !important;
+  height: 100% !important;
+}
+#annotations .cg-shapes { opacity: .64; }
+#board.drawing .square { cursor: crosshair; }
+@media (max-width: 800px) {
+  .board-wrap { border-radius: 0; }
+}

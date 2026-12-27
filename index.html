@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Play chess against Randomfish, a bot that picks a random piece and a random destination. Turn on illegal moves for an unpredictable game.">
+  <title>Randomfish • Play chess</title>
+  <link rel="icon" href="lichess%20stuff/cburnett/wN.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/game.css">
+  <link rel="stylesheet" href="css/promotion.css">
+  <script src="js/engine.js" defer></script>
+  <script src="js/board.js" defer></script>
+  <script src="vendor/annotations.bundle.js" defer></script>
+  <script src="js/promotion.js" defer></script>
+  <script src="js/sounds.js" defer></script>
+  <script src="js/game.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <symbol id="cog" viewBox="0 0 40 40">
+        <path fill-rule="evenodd" d="M17 0h6l1 5 4 2 4-3 4 4-3 4 2 4 5 1v6l-5 1-2 4 3 4-4 4-4-3-4 2-1 5h-6l-1-5-4-2-4 3-4-4 3-4-2-4-5-1v-6l5-1 2-4-3-4 4-4 4 3 4-2zM20 12a8 8 0 1 0 0 16 8 8 0 1 0 0-16"/>
+      </symbol>
+      <symbol id="back" viewBox="0 0 24 24">
+        <path d="M6 4h3v7l9-7v16l-9-7v7H6z"/>
+      </symbol>
+      <symbol id="begin" viewBox="0 0 24 24">
+        <path d="M2 4h3v7l8-7v7l8-7v16l-8-7v7l-8-7v7H2z"/>
+      </symbol>
+      <symbol id="close" viewBox="0 0 24 24">
+        <path d="m5 5 14 14M19 5 5 19" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3"/>
+      </symbol>
+    </defs>
+  </svg>
+  <main class="game" aria-label="Chess against Randomfish">
+    <aside class="details surface" aria-label="Game information">
+      <div class="match">
+        <svg class="gears" viewBox="0 0 64 60" aria-hidden="true">
+          <use href="#cog" x="0" y="10" width="40" height="40"/>
+          <use href="#cog" x="37" y="1" width="24" height="24" transform="rotate(20 49 13)"/>
+          <use href="#cog" x="37" y="35" width="24" height="24" transform="rotate(20 49 47)"/>
+        </svg>
+        <div class="match-type">
+          <div class="variant">
+            <span title="Unlimited time" aria-label="Unlimited time">∞</span>
+            <span>Casual</span>
+            <button type="button" class="link" id="rules-button" title="How Randomfish plays">Standard</button>
+          </div>
+          <span class="when" id="when">right now</span>
+        </div>
+        <div class="participants">
+          <div><span class="disc white"></span><span id="white-name">Anonymous</span></div>
+          <div><span class="disc black"></span><span id="black-name">Randomfish</span></div>
+        </div>
+      </div>
+      <div class="mode">
+        <label for="illegal">
+          <svg class="stroke" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3.5-1.5 5-4M14 9c1.5-2 2.5-3 4-3h3m-3-3 3 3-3 3"/>
+          </svg>
+          Allow illegal moves
+          <span class="switch">
+            <input type="checkbox" id="illegal" name="illegal" role="switch" aria-describedby="mode-hint" autocomplete="off">
+            <span class="track"></span>
+          </span>
+        </label>
+        <p id="mode-hint">Randomfish can move to any square, even one occupied by its own pieces.</p>
+      </div>
+    </aside>
+
+    <section class="board-wrap" aria-label="Chessboard">
+      <div id="board" role="group" aria-label="Chessboard. Use arrow keys to navigate and Enter to select a square."></div>
+      <div id="annotations" aria-hidden="true"></div>
+      <dialog id="promotion-dialog" aria-label="Promote pawn"><div id="promotions"></div></dialog>
+      <div id="resize" title="Drag to resize the board. Double-click to reset." aria-hidden="true"></div>
+      <noscript>Enable JavaScript to play against Randomfish.</noscript>
+    </section>
+
+    <section class="game-panel surface" aria-label="Game controls">
+      <div class="player opponent">
+        <span class="online"></span>Randomfish
+        <div id="bot-material" class="material"></div>
+      </div>
+      <div class="toolbar">
+        <nav aria-label="Board and move history">
+          <button type="button" id="flip" title="Flip board (F)" aria-label="Flip board">
+            <svg class="stroke" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 20V4m-4 4 4-4 4 4m6-4v16m-4-4 4 4 4-4"/>
+            </svg>
+          </button>
+          <button type="button" id="first" title="First position (Home)" aria-label="First position" disabled>
+            <svg aria-hidden="true"><use href="#begin"/></svg>
+          </button>
+          <button type="button" id="previous" title="Previous move (←)" aria-label="Previous move" disabled>
+            <svg aria-hidden="true"><use href="#back"/></svg>
+          </button>
+          <button type="button" id="next" title="Next move (→)" aria-label="Next move" disabled>
+            <svg class="mirror" aria-hidden="true"><use href="#back"/></svg>
+          </button>
+          <button type="button" id="last" title="Latest position (End)" aria-label="Latest position" disabled>
+            <svg class="mirror" aria-hidden="true"><use href="#begin"/></svg>
+          </button>
+          <button type="button" id="draw-mode" aria-controls="drawing-tools" aria-pressed="false" aria-label="Draw arrows and circles" title="Draw arrows and circles (D). You can also right-click or right-drag.">
+            <svg class="stroke" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="6.5" cy="17.5" r="4"/>
+              <path d="M10 14 20 4m-8 0h8v8"/>
+            </svg>
+          </button>
+          <button type="button" id="menu-button" title="Game menu" aria-label="Game menu" aria-expanded="false" aria-controls="menu">
+            <svg class="stroke" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 7h14M5 12h14M5 17h14" stroke-width="3"/>
+            </svg>
+          </button>
+        </nav>
+        <div id="drawing-tools" role="group" aria-label="Drawing tools" hidden>
+          <button type="button" data-brush="green" aria-label="Green" title="Green" aria-pressed="true"></button>
+          <button type="button" data-brush="red" aria-label="Red" title="Red" aria-pressed="false"></button>
+          <button type="button" data-brush="blue" aria-label="Blue" title="Blue" aria-pressed="false"></button>
+          <button type="button" data-brush="yellow" aria-label="Yellow" title="Yellow" aria-pressed="false"></button>
+          <button type="button" id="clear-drawings" title="Clear drawings" aria-label="Clear drawings">
+            <svg class="stroke" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>
+            </svg>
+          </button>
+          <button type="button" id="done-drawing" title="Finish drawing (D)" aria-label="Finish drawing">
+            <svg class="stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>
+          </button>
+          <span>Drag for an arrow. Shift-click or tap for a circle. Left-click to clear.</span>
+        </div>
+        <div id="menu" hidden>
+          <button type="button" id="new-game">New game</button>
+          <button type="button" id="how-to">How Randomfish plays</button>
+          <button type="button" id="sound" aria-pressed="true">Sound effects</button>
+          <button type="button" id="hints" aria-pressed="true">Show legal moves</button>
+          <button type="button" id="coords" aria-pressed="true">Show coordinates</button>
+        </div>
+      </div>
+      <div class="play-area">
+        <div class="log">
+          <div class="intro" id="intro">
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <path fill-rule="evenodd" d="M24 0a24 24 0 1 0 0 48 24 24 0 0 0 0-48zm3 8c5-2 6 3 3 6-4 3-7 0-5-4zM15 23c8-6 14-6 13-2l-5 13c1 1 3-1 6-3l1 2c-6 6-15 8-13 2l5-13-6 3z"/>
+            </svg>
+            <div><p id="side">You play the white pieces</p><strong id="prompt">It’s your turn!</strong></div>
+          </div>
+          <div id="history" aria-label="Move history" hidden></div>
+        </div>
+        <div class="actions" id="actions">
+          <button type="button" id="abort" aria-label="Abort game" title="Abort game">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 7 3-3 5 5 5-5 3 3-5 5 5 5-3 3-5-5-5 5-3-3 5-5z"/></svg>
+          </button>
+          <button type="button" id="takeback" aria-label="Take back move" title="Take back move" hidden>
+            <svg class="stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4-6 6 6 6m-6-6h11c5 0 7 3 7 7v2"/></svg>
+          </button>
+          <button type="button" id="draw" aria-label="Offer a draw" title="Offer a draw" disabled>½</button>
+          <button type="button" id="resign" aria-label="Resign" title="Resign" disabled>
+            <svg class="stroke" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 21V4m3 1c6-6 8 5 15-1v11c-7 6-9-5-15 1z"/>
+            </svg>
+          </button>
+        </div>
+        <div id="ending" hidden>
+          <strong id="outcome"></strong>
+          <span id="reason"></span>
+          <button type="button" id="rematch" class="link">New game</button>
+        </div>
+      </div>
+      <div class="player human">
+        <span class="online"></span>Anonymous
+        <div id="human-material" class="material"></div>
+      </div>
+      <div class="status" role="status">
+        <span id="turn">Your turn</span>
+        <button type="button" id="resume" class="link" hidden>Return to game</button>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="new-dialog" aria-labelledby="new-title">
+    <h2 id="new-title">New game</h2>
+    <p>Choose your side against Randomfish.</p>
+    <div class="choices">
+      <button type="button" id="play-white"><img src="lichess%20stuff/cburnett/wK.svg" alt="">White</button>
+      <button type="button" id="play-random"><img src="lichess%20stuff/cburnett/wN.svg" alt="">Random</button>
+      <button type="button" id="play-black"><img src="lichess%20stuff/cburnett/bK.svg" alt="">Black</button>
+    </div>
+    <button type="button" class="dismiss" aria-label="Cancel"><svg aria-hidden="true"><use href="#close"/></svg></button>
+  </dialog>
+  <dialog id="rules-dialog" aria-labelledby="rules-title">
+    <h2 id="rules-title">How Randomfish plays</h2>
+    <p>Randomfish picks a movable piece at random, then picks one of its legal destinations at random.</p>
+    <p>With <strong>Allow illegal moves</strong> on, Randomfish can move any of its pieces to any other square. It can jump over pieces, ignore check and capture its own pieces. If either king is captured, that side loses.</p>
+    <p>Your moves always follow normal chess rules.</p>
+    <button type="button" class="dismiss" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+  </dialog>
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-text"></p>
+    <form method="dialog">
+      <button type="submit" value="cancel" autofocus>Cancel</button>
+      <button type="submit" value="yes" class="primary" id="confirm"></button>
+    </form>
+  </dialog>
+</body>
+</html>

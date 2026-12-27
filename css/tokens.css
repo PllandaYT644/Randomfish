@@ -1,0 +1,48 @@
+@font-face {
+  font-family: "Noto Sans";
+  src: url("../fonts/noto-sans.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --font-body: "Noto Sans", "Segoe UI", system-ui, sans-serif;
+  --color-paper: #11100e;
+  --sky: #1c1a17;
+  --panel: #1b1a18;
+  --bar: #252422;
+  --raised: #343331;
+  --divider: #33312e;
+  --color-ink: #c5c2bd;
+  --color-muted: #999791;
+  --icon: #ababaa;
+  --info: #8c8b88;
+  --white: #fffdf8;
+  --disabled: #62615f;
+  --color-accent: #46a6fb;
+  --color-focus: #65b6ff;
+  --active: #5b8d22;
+  --selected: #27445e;
+  --switch: #54524e;
+  --knob: #e7e5e1;
+  --highlight: #efac50;
+  --draw-green: #64ac4a;
+  --draw-red: #da5d54;
+  --draw-blue: #489adc;
+  --draw-yellow: #f0ad34;
+  --shadow: 0 2px 4px #0005;
+  --raised-shadow: 0 5px 24px #0009;
+  --dim: #0009;
+  --light-square: #f0d9b5;
+  --dark-square: #b58863;
+  --light-label: #fff3d9;
+  --dark-label: #845633;
+  --label-outline: #724827;
+  --last-move: #cdd22a66;
+  --select-piece: #14551e80;
+  --move-hint: #14551e52;
+  --move-hover: #14551e66;
+  --check: radial-gradient(ellipse at center, #ff0000 0%, #e70000bf 25%, #a8000000 70%);
+  --radius: 10px;
+  --dur-micro: 120ms;
+}
